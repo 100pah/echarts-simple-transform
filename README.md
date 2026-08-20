@@ -61,6 +61,8 @@ Current supported `method`s (case insensitive):
 + 'min'
 + 'max'
 
+`sum` / `average` / `min` / `max` coerce cells to numbers (so `'400'` + `'100'` is `500`, not `'400100'`). A group with a single row sums to that row's value, not `0`.
+
 Also see this [example](https://echarts.apache.org/examples/en/editor.html?c=data-transform-aggregate).
 
 

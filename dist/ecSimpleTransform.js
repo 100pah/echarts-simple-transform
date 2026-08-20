@@ -33,6 +33,18 @@
     function hasOwn(own, prop) {
         return own.hasOwnProperty(prop);
     }
+    function toNumber(val) {
+        if (val == null || val === '') {
+            return NaN;
+        }
+        if (typeof val === 'number') {
+            return val;
+        }
+        if (val instanceof Date) {
+            return +val;
+        }
+        return Number(val);
+    }
     function quantile(ascArr, p) {
         var H = (ascArr.length - 1) * p + 1;
         var h = Math.floor(H);
@@ -280,8 +292,9 @@
         });
     }
     var lineCreator = {
-        'SUM': function () {
-            return 0;
+        'SUM': function (upstream, dataIndex, dimInfo) {
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            return Number.isNaN(n) ? 0 : n;
         },
         'COUNT': function () {
             return 1;
@@ -290,16 +303,17 @@
             return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
         },
         'MIN': function (upstream, dataIndex, dimInfo) {
-            return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+            return toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
         },
         'MAX': function (upstream, dataIndex, dimInfo) {
-            return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+            return toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
         },
         'AVERAGE': function (upstream, dataIndex, dimInfo, groupByDimInfo, groupByVal) {
             var collectLine = groupByDimInfo
                 ? dimInfo.__collectionResult.mapByGroup[groupByVal + '']
                 : dimInfo.__collectionResult.outList[0];
-            return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream)
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            return (Number.isNaN(n) ? 0 : n)
                 / collectLine[dimInfo.getCollectionInfo('COUNT').indexInLine];
         },
         'Q1': function (upstream, dataIndex, dimInfo, groupByDimInfo, groupByVal) {
@@ -314,7 +328,8 @@
     };
     var lineUpdater = {
         'SUM': function (val, upstream, dataIndex, dimInfo) {
-            return val + upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            return Number.isNaN(n) ? val : val + n;
         },
         'COUNT': function (val) {
             return val + 1;
@@ -323,17 +338,20 @@
             return val;
         },
         'MIN': function (val, upstream, dataIndex, dimInfo) {
-            return Math.min(val, upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            return Number.isNaN(n) ? val : Math.min(val, n);
         },
         'MAX': function (val, upstream, dataIndex, dimInfo) {
-            return Math.max(val, upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+            return Number.isNaN(n) ? val : Math.max(val, n);
         },
         'AVERAGE': function (val, upstream, dataIndex, dimInfo, groupByDimInfo, groupByVal) {
             var collectLine = groupByDimInfo
                 ? dimInfo.__collectionResult.mapByGroup[groupByVal + '']
                 : dimInfo.__collectionResult.outList[0];
+            var n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
             return val
-                + upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream)
+                + (Number.isNaN(n) ? 0 : n)
                     / collectLine[dimInfo.getCollectionInfo('COUNT').indexInLine];
         },
         'Q1': function (val, upstream, dataIndex, dimInfo) {

@@ -21,7 +21,7 @@ import {
     DataTransformOption, DimensionLoose, DimensionName, ExternalDataTransform,
     ExternalDimensionDefinition, ExternalSource, OptionDataValue
 } from './types';
-import { assert, hasOwn, quantile } from './util';
+import { assert, hasOwn, quantile, toNumber } from './util';
 
 /**
  * @usage
@@ -496,7 +496,10 @@ const lineCreator: {
     ) => OptionDataValue
 } = {
     'SUM'(upstream, dataIndex, dimInfo) {
-        return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+        // Seed with the first in-group value (not 0). Otherwise singleton
+        // groups SUM to 0 and multi-row groups skip the first row. See #1.
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+        return Number.isNaN(n) ? 0 : n;
     },
     'COUNT'() {
         return 1;
@@ -505,17 +508,18 @@ const lineCreator: {
         return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
     },
     'MIN'(upstream, dataIndex, dimInfo) {
-        return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+        return toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
     },
     'MAX'(upstream, dataIndex, dimInfo) {
-        return upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream);
+        return toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
     },
     'AVERAGE'(upstream, dataIndex, dimInfo, groupByDimInfo, groupByVal) {
         // FIXME: refactor, bad implementation.
         const collectLine = groupByDimInfo
             ? dimInfo.__collectionResult.mapByGroup[groupByVal + '']
             : dimInfo.__collectionResult.outList[0];
-        return (upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream) as number)
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+        return (Number.isNaN(n) ? 0 : n)
             / collectLine[dimInfo.getCollectionInfo('COUNT').indexInLine];
     },
     // FIXME: refactor
@@ -541,8 +545,8 @@ const lineUpdater: {
     ) => OptionDataValue
 } = {
     'SUM'(val, upstream, dataIndex, dimInfo) {
-        // FIXME: handle other types
-        return (val as number) + (upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream) as number);
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+        return Number.isNaN(n) ? (val as number) : (val as number) + n;
     },
     'COUNT'(val) {
         return (val as number) + 1;
@@ -551,18 +555,21 @@ const lineUpdater: {
         return val;
     },
     'MIN'(val, upstream, dataIndex, dimInfo) {
-        return Math.min(val as number, upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream) as number);
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+        return Number.isNaN(n) ? (val as number) : Math.min(val as number, n);
     },
     'MAX'(val, upstream, dataIndex, dimInfo) {
-        return Math.max(val as number, upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream) as number);
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
+        return Number.isNaN(n) ? (val as number) : Math.max(val as number, n);
     },
     'AVERAGE'(val, upstream, dataIndex, dimInfo, groupByDimInfo, groupByVal) {
         // FIXME: refactor, bad implementation.
         const collectLine = groupByDimInfo
             ? dimInfo.__collectionResult.mapByGroup[groupByVal + '']
             : dimInfo.__collectionResult.outList[0];
+        const n = toNumber(upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream));
         return (val as number)
-            + (upstream.retrieveValue(dataIndex, dimInfo.indexInUpstream) as number)
+            + (Number.isNaN(n) ? 0 : n)
             / collectLine[dimInfo.getCollectionInfo('COUNT').indexInLine];
     },
     'Q1'(val, upstream, dataIndex, dimInfo) {
