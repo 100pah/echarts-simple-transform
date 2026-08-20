@@ -13,6 +13,7 @@
     "build": "node build/build.js",
     "release": "node build/build.js --release",
     "lint": "./node_modules/.bin/eslint src/**/*.ts",
+    "test": "node test/aggregate-sum.test.js",
     "cp2echarts": "cp ./dist/ecSimpleTransform.js ../echarts/test/lib/ecSimpleTransform.js"
   },
   "dependencies": {

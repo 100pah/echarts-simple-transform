@@ -27,6 +27,24 @@ export function hasOwn(own: object, prop: string): boolean {
     return own.hasOwnProperty(prop);
 }
 
+/**
+ * Coerce a dataset cell to a number for arithmetic aggregations.
+ * Empty / null / non-numeric values become NaN so callers can skip them
+ * instead of concatenating strings (e.g. '400' + '100' => '400100').
+ */
+export function toNumber(val: unknown): number {
+    if (val == null || val === '') {
+        return NaN;
+    }
+    if (typeof val === 'number') {
+        return val;
+    }
+    if (val instanceof Date) {
+        return +val;
+    }
+    return Number(val);
+}
+
 export function quantile(ascArr: number[], p: number): number {
     const H = (ascArr.length - 1) * p + 1;
     const h = Math.floor(H);
